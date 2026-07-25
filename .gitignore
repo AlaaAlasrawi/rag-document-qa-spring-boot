@@ -1,0 +1,9 @@
+# IntelliJ
+.idea/
+*.iml
+
+# Environment
+.env
+
+# Build
+target/

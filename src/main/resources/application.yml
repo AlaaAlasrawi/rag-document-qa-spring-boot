@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: rag-docs
+
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ragdocs
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+# AI API Configuration — Google Gemini (FREE, no credit card needed)
+ai:
+  gemini:
+    api-key: ${OPENAI_API_KEY}
+    embedding-model: gemini-embedding-001
+    chat-model: gemini-2.0-flash
+
+# RAG Configuration
+rag:
+  chunk-size: 500
+  chunk-overlap: 50
+  top-k: 5

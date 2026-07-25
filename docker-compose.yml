@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  # PostgreSQL with pgvector extension pre-installed
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: ragdocs-db
+    environment:
+      POSTGRES_DB: ragdocs
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Auto-run the extension creation on first start
+      - ./src/main/resources/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+
+volumes:
+  pgdata:
+
+# HOW TO USE:
+# 1. docker-compose up -d
+# 2. That's it! PostgreSQL with pgvector is running on port 5432
+# 3. The schema.sql runs automatically on first start
+#
+# To check it's working:
+# docker exec -it ragdocs-db psql -U postgres -d ragdocs -c "SELECT * FROM pg_extension WHERE extname = 'vector';"
