@@ -7,12 +7,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
+import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.Map;
 
 /**
- * THE BRAIN — sends the retrieved chunks + user question to Gemini.
+ * THE BRAIN — sends the retrieved chunks + user question to Groq.
  * <p>
  * Same concept as before: we build a prompt with context + question,
  * send it to the AI, and get an answer back.
@@ -24,20 +25,13 @@ public class AiChatService {
 
     private static final Logger log = LoggerFactory.getLogger(AiChatService.class);
 
-    private final WebClient webClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @Value("${ai.gemini.api-key}")
+    @Value("${ai.groq.api-key}")
     private String apiKey;
 
-    @Value("${ai.gemini.chat-model:gemini-2.0-flash}")
+    @Value("${ai.groq.chat-model:llama-3.3-70b-versatile}")
     private String chatModel;
-
-    public AiChatService() {
-        this.webClient = WebClient.builder()
-                .baseUrl("https://generativelanguage.googleapis.com")
-                .build();
-    }
 
     private static final String SYSTEM_PROMPT = """
             You are a helpful document Q&A assistant. Your job is to answer
@@ -55,14 +49,14 @@ public class AiChatService {
             """;
 
     /**
-     * Build the full prompt with context and send to Gemini.
+     * Build the full prompt with context and send to Groq.
      * <p>
-     * Gemini API format:
-     * POST /v1beta/models/{model}:generateContent?key={apiKey}
+     * Groq API format (OpenAI-compatible):
+     * POST /openai/v1/chat/completions
      * Body: {
-     * "system_instruction": { "parts": [{ "text": "system prompt" }] },
-     * "contents": [{ "parts": [{ "text": "user message" }] }],
-     * "generationConfig": { "temperature": 0.3 }
+     * "model": "llama-3.3-70b-versatile",
+     * "messages": [{ "role": "system", "content": "..." }, { "role": "user", "content": "..." }],
+     * "temperature": 0.3
      * }
      */
     public String askQuestion(String question, List<ChunkWithMeta> contextChunks) {
@@ -85,32 +79,44 @@ public class AiChatService {
 
         try {
             Map<String, Object> requestBody = Map.of(
-                    "system_instruction", Map.of(
-                            "parts", List.of(Map.of("text", SYSTEM_PROMPT))
+                    "model", chatModel,
+                    "messages", List.of(
+                            Map.of("role", "system", "content", SYSTEM_PROMPT),
+                            Map.of("role", "user", "content", userMessage)
                     ),
-                    "contents", List.of(
-                            Map.of("parts", List.of(Map.of("text", userMessage)))
-                    ),
-                    "generationConfig", Map.of(
-                            "temperature", 0.3
-                    )
+                    "temperature", 0.3
             );
 
-            String response = webClient.post()
-                    .uri("/v1beta/models/{model}:generateContent?key={key}", chatModel, apiKey)
+            String url = "https://api.groq.com/openai/v1/chat/completions";
+
+            WebClient client = WebClient.create();
+
+            String response = client.post()
+                    .uri(url)
                     .header("Content-Type", "application/json")
+                    .header("Authorization", "Bearer " + apiKey)
                     .bodyValue(requestBody)
-                    .retrieve()
-                    .bodyToMono(String.class)
+                    .exchangeToMono(clientResponse -> {
+                        if (clientResponse.statusCode().isError()) {
+                            return clientResponse.bodyToMono(String.class)
+                                    .defaultIfEmpty("<empty body>")
+                                    .flatMap(errorBody -> {
+                                        log.error("Groq API returned {} - body: {}",
+                                                clientResponse.statusCode(), errorBody);
+                                        return Mono.error(new RuntimeException(
+                                                "Groq API " + clientResponse.statusCode()
+                                                        + ": " + errorBody));
+                                    });
+                        }
+                        return clientResponse.bodyToMono(String.class);
+                    })
                     .block();
 
             JsonNode root = objectMapper.readTree(response);
-            return root.path("candidates")
+            return root.path("choices")
                     .get(0)
+                    .path("message")
                     .path("content")
-                    .path("parts")
-                    .get(0)
-                    .path("text")
                     .asText();
 
         } catch (Exception e) {

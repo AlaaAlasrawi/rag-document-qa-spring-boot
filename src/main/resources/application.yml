@@ -22,9 +22,11 @@ spring:
 # AI API Configuration — Google Gemini (FREE, no credit card needed)
 ai:
   gemini:
-    api-key: ${OPENAI_API_KEY}
+    api-key: ${gemini_API_KEY}
     embedding-model: gemini-embedding-001
-    chat-model: gemini-2.0-flash
+  groq:
+    api-key: ${GROQ_API_KEY}
+    chat-model: llama-3.3-70b-versatile
 
 # RAG Configuration
 rag:

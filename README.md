@@ -1,6 +1,6 @@
 # RAG Document Q&A System
 
-A Retrieval-Augmented Generation (RAG) system built with Spring Boot, PostgreSQL/pgvector, and OpenAI.
+A Retrieval-Augmented Generation (RAG) system built with Spring Boot, PostgreSQL/pgvector, Google Gemini, and Groq.
 
 Upload PDF documents and ask questions — the AI answers **only from your documents**, with source citations.
 
@@ -8,7 +8,7 @@ Upload PDF documents and ask questions — the AI answers **only from your docum
 
 - **Backend**: Java 17, Spring Boot 3.3
 - **Database**: PostgreSQL 16 + pgvector extension
-- **AI**: OpenAI API (embeddings + chat)
+- **AI**: Google Gemini API (embeddings) + Groq API (chat, OpenAI-compatible)
 - **PDF Parsing**: Apache PDFBox
 
 ## How It Works
@@ -28,21 +28,27 @@ Question → Generate Embedding → Find Similar Chunks (pgvector) → Build Pro
 ### Prerequisites
 - Java 17+
 - Docker (for PostgreSQL)
-- OpenAI API key ([get one here](https://platform.openai.com/api-keys))
+- Gemini API key ([get one here](https://aistudio.google.com/apikey)) — used for embeddings
+- Groq API key ([get one here](https://console.groq.com/keys)) — used for chat
 
 ### 1. Start the database
 ```bash
 docker-compose up -d
 ```
 
-### 2. Set your API key
+### 2. Set your API keys
+
+**Gemini** (embeddings) is read from the `GEMINI_API_KEY` environment variable:
 ```bash
 # Windows PowerShell
-$env:OPENAI_API_KEY="sk-your-key-here"
+$env:GEMINI_API_KEY="your-gemini-key-here"
 
 # Linux/Mac
-export OPENAI_API_KEY="sk-your-key-here"
+export GEMINI_API_KEY="your-gemini-key-here"
 ```
+
+**Groq** (chat) is read directly from `ai.groq.api-key` in `application.yml` —
+replace `PASTE_YOUR_GROQ_KEY_HERE` with your actual key.
 
 ### 3. Run the application
 ```bash
@@ -70,6 +76,7 @@ curl -X POST http://localhost:8080/api/ask \
 | POST | `/api/documents/upload` | Upload a PDF |
 | GET | `/api/documents` | List all documents |
 | POST | `/api/ask` | Ask a question |
+| GET | `/api/test-embedding` | Test the Gemini embedding call in isolation |
 | GET | `/api/health` | Health check |
 
 ## Project Structure
@@ -90,8 +97,8 @@ src/main/java/com/alaa/ragdocs/
 ├── service/
 │   ├── PdfParserService.java    # PDF → text
 │   ├── ChunkingService.java     # Text → chunks
-│   ├── EmbeddingService.java    # Text → vectors (OpenAI API)
-│   ├── AiChatService.java       # Context + question → answer
+│   ├── EmbeddingService.java    # Text → vectors (Gemini API)
+│   ├── AiChatService.java       # Context + question → answer (Groq API)
 │   └── RagService.java          # Orchestrates everything
 └── RagDocsApplication.java
 ```
