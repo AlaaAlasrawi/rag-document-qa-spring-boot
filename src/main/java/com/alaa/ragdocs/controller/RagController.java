@@ -25,21 +25,8 @@ public class RagController {
     private final EmbeddingService embeddingService;
 
 
-    /**
-     * POST /api/documents/upload
-     * Upload a PDF document for processing.
-     * <p>
-     * Test with:
-     * curl -X POST http://localhost:8080/api/documents/upload \
-     * -F "file=@your-document.pdf"
-     */
     @PostMapping("/documents/upload")
-    public ResponseEntity<Document> uploadDocument(
-            @RequestParam("file") MultipartFile file
-    ) throws IOException {
-        if (!"application/pdf".equals(file.getContentType())) {
-            return ResponseEntity.badRequest().build();
-        }
+    public ResponseEntity<Document> uploadDocument(@RequestParam("file") MultipartFile file) {
         Document doc = ragService.uploadDocument(file);
         return ResponseEntity.ok(doc);
     }
@@ -63,18 +50,9 @@ public class RagController {
      * -d '{"question": "What is the main topic?", "documentId": 1}'
      */
     @PostMapping("/ask")
-    public ResponseEntity<AnswerResponse> askQuestion(
-            @RequestBody QuestionRequest request
-    ) {
-        String answer = ragService.askQuestion(
-                request.question(),
-                request.documentId()
-        );
-        return ResponseEntity.ok(new AnswerResponse(
-                answer,
-                request.question(),
-                request.documentId()
-        ));
+    public ResponseEntity<AnswerResponse> askQuestion(@RequestBody QuestionRequest request) {
+        String answer = ragService.askQuestion(request.question(), request.documentId());
+        return ResponseEntity.ok(new AnswerResponse(answer, request.question(), request.documentId()));
     }
 
     /**
