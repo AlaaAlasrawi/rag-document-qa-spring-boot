@@ -3,6 +3,7 @@ package com.alaa.ragdocs.entity;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
 import java.time.LocalDateTime;
 
 @Entity
@@ -17,9 +18,6 @@ public class Document {
 
     @Column(nullable = false)
     private String fileName;
-
-    @Column(nullable = false)
-    private String originalName;
 
     private int totalChunks;
 

@@ -1,5 +1,6 @@
 package com.alaa.ragdocs.service;
 
+import com.alaa.ragdocs.dto.ParsedPdf;
 import com.alaa.ragdocs.entity.Document;
 import com.alaa.ragdocs.entity.DocumentChunk;
 import com.alaa.ragdocs.repository.DocumentChunkRepository;
@@ -14,7 +15,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.util.List;
 
 @Service
@@ -35,58 +35,43 @@ public class RagService {
     @Value("${rag.top-k:5}")
     private int topK;
 
-    // ============================================================
-    // UPLOAD FLOW
-    // ============================================================
-
     public Document uploadDocument(MultipartFile file) {
-        // Validate first — fails fast with a clear error message
-        fileValidator.validatePdf(file);
 
+        fileValidator.validatePdf(file);
+        ParsedPdf parsed = pdfParserService.parsePdf(file);
+
+        log.info("Extracted {} pages of text", parsed.pageCount());
         log.info("Uploading document: {}", file.getOriginalFilename());
 
-        try {
-            PdfParserService.ParsedPdf parsed = pdfParserService.parsePdf(file);
-            log.info("Extracted {} pages of text", parsed.pageCount());
+        Document doc = new Document();
+        doc.setFileName(file.getOriginalFilename());
+        doc.setTotalPages(parsed.pageCount());
+        doc = documentRepository.save(doc);
 
-            Document doc = new Document();
-            doc.setFileName(file.getOriginalFilename());
-            doc.setTotalPages(parsed.pageCount());
-            doc = documentRepository.save(doc);
+        List<String> chunks = chunkingService.chunkText(parsed.text());
+        log.info("Split into {} chunks", chunks.size());
 
-            List<String> chunks = chunkingService.chunkText(parsed.text());
-            log.info("Split into {} chunks", chunks.size());
+        doc.setTotalChunks(chunks.size());
+        documentRepository.save(doc);
 
-            doc.setTotalChunks(chunks.size());
-            documentRepository.save(doc);
+        List<String> embeddings = embeddingService.getEmbeddings(chunks);
 
-            List<String> embeddings = embeddingService.getEmbeddings(chunks);
-
-            for (int i = 0; i < chunks.size(); i++) {
-                DocumentChunk chunk = new DocumentChunk();
-                chunk.setDocument(doc);
-                chunk.setContent(chunks.get(i));
-                chunk.setChunkIndex(i);
-                chunk.setPageStart(1);
-                chunk.setPageEnd(parsed.pageCount());
-                chunk.setEmbedding(embeddings.get(i));
-                chunkRepository.save(chunk);
-            }
-
-            log.info("Document processed: {} chunks embedded", chunks.size());
-            return doc;
-
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to read PDF file: " + file.getOriginalFilename(), e);
+        for (int i = 0; i < chunks.size(); i++) {
+            DocumentChunk chunk = new DocumentChunk();
+            chunk.setDocument(doc);
+            chunk.setContent(chunks.get(i));
+            chunk.setChunkIndex(i);
+            chunk.setPageStart(1);
+            chunk.setPageEnd(parsed.pageCount());
+            chunk.setEmbedding(embeddings.get(i));
+            chunkRepository.save(chunk);
         }
+
+        log.info("Document processed: {} chunks embedded", chunks.size());
+        return doc;
     }
 
-    // ============================================================
-    // QUERY FLOW
-    // ============================================================
-
     public String askQuestion(String question, Long documentId) {
-        // Validate first — checks empty question, length, and document existence
         questionValidator.validate(question, documentId);
 
         log.info("Question: {}", question);

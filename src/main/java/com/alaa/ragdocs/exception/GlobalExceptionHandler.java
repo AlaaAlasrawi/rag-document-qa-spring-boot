@@ -10,7 +10,7 @@ import java.util.Map;
 /**
  * Catches all exceptions thrown by any controller and returns
  * consistent JSON error responses.
- *
+ * <p>
  * Without this, Spring returns HTML error pages — ugly and unhelpful for APIs.
  */
 @RestControllerAdvice
@@ -28,6 +28,16 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<Map<String, Object>> handleRuntime(RuntimeException e) {
+        return ResponseEntity.internalServerError().body(errorBody(e.getMessage()));
+    }
+
+    @ExceptionHandler(PdfParsingException.class)
+    public ResponseEntity<Map<String, Object>> handlePdfParsing(PdfParsingException e) {
+        return ResponseEntity.badRequest().body(errorBody(e.getMessage()));
+    }
+
+    @ExceptionHandler(EmbeddingException.class)
+    public ResponseEntity<Map<String, Object>> handleEmbedding(EmbeddingException e) {
         return ResponseEntity.internalServerError().body(errorBody(e.getMessage()));
     }
 

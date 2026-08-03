@@ -1,5 +1,6 @@
 package com.alaa.ragdocs.service;
 
+import com.alaa.ragdocs.exception.EmbeddingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
@@ -89,7 +90,7 @@ public class EmbeddingService {
 
         } catch (Exception e) {
             log.error("Failed to get embedding: {}", e.getMessage());
-            throw new RuntimeException("Embedding API call failed", e);
+            throw new EmbeddingException("Embedding API call failed: " + e.getMessage(), e);
         }
     }
 
