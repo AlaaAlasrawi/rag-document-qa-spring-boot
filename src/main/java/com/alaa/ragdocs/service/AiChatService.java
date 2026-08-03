@@ -1,5 +1,6 @@
 package com.alaa.ragdocs.service;
 
+import com.alaa.ragdocs.exception.ChatException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -121,7 +122,7 @@ public class AiChatService {
 
         } catch (Exception e) {
             log.error("AI chat request failed: {}", e.getMessage());
-            throw new RuntimeException("Failed to get AI response", e);
+            throw new ChatException("Failed to get AI response: " + e.getMessage(), e);
         }
     }
 

@@ -41,6 +41,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.internalServerError().body(errorBody(e.getMessage()));
     }
 
+    @ExceptionHandler(ChatException.class)
+    public ResponseEntity<Map<String, Object>> handleChat(ChatException e) {
+        return ResponseEntity.internalServerError().body(errorBody(e.getMessage()));
+    }
+    
     /**
      * Build a consistent error response body.
      * Every error response has the same structure — makes frontend parsing easy.
