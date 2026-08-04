@@ -29,7 +29,7 @@ Question → Generate Embedding → Find Similar Chunks (pgvector) → Build Pro
 
 ### Prerequisites
 
-- Java 17+
+- Java 21+
 - Docker (for PostgreSQL)
 - Gemini API key ([get one here](https://aistudio.google.com/apikey)) — used for embeddings
 - Groq API key ([get one here](https://console.groq.com/keys)) — used for chat
